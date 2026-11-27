@@ -610,7 +610,8 @@
   }
   NY.loadWeather = async function () {
     let w = null;
-    try { w = await nwsLive(); } catch (e) { }
+    try { const r = await fetch('/api/weather', { cache: 'no-store' }); if (r.ok) { const j = await r.json(); if (j.periods && j.periods.length) w = j; } } catch (e) { }
+    if (!w) try { w = await nwsLive(); } catch (e) { }
     if (!w) try { const r = await fetch('weather.json', { cache: 'no-store' }); if (r.ok) w = await r.json(); } catch (e) { }
     if (!w || !w.periods) return;
     w.periods.forEach(p => { p.s = Date.parse(p.start); p.e = Date.parse(p.end); });

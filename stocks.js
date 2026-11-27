@@ -35,11 +35,17 @@
   let snap = null;
   const D = d => new Date(d + 'T12:00:00');
   const fmtDay = d => D(d).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  const allSyms = () => [...new Set([...LISTS.markets, ...LISTS.stocks, ...LISTS.etfs].map(x => x[0]).concat(mine))];
+  async function loadLive() {
+    const r = await fetch('/api/quotes?s=' + encodeURIComponent(allSyms().sort().join(',')));
+    if (!r.ok) throw 0; const j = await r.json(); if (!j.quotes || !Object.keys(j.quotes).length) throw 0; return j;
+  }
   async function loadSnap() {
     try {
-      const r = await fetch('quotes.json?t=' + Date.now(), { cache: 'no-store' });
-      if (!r.ok) return;
-      snap = await r.json(); quotes.clear();
+      let j = null;
+      try { j = await loadLive(); } catch (e) { }
+      if (!j) { const r = await fetch('quotes.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; j = await r.json(); }
+      snap = j; quotes.clear();
       const ses = D(snap.session);
       for (const [s, q] of Object.entries(snap.quotes || {})) {
         if ((ses - D(q.asOf)) / 864e5 <= 7) quotes.set(s, q); // skip anything older than a week
@@ -73,7 +79,7 @@
     const ch = q ? (q.changePct >= 0 ? '+' : '') + q.changePct.toFixed(2) + '%' : '—';
     const cls = !q ? '' : q.changePct >= 0 ? 'up' : 'dn';
     const old = q && snap && q.asOf !== snap.session ? ` · ${fmtDay(q.asOf)} close` : '';
-    const miss = !q && snap ? ((snap.symbols || []).includes(sym) ? 'Waiting for a fresh price' : 'Not tracked yet') : '';
+    const miss = !q && snap ? (snap.live ? 'No price found' : (snap.symbols || []).includes(sym) ? 'Waiting for a fresh price' : 'Not tracked yet') : '';
     const sub = [name, miss].filter(Boolean).join(' · ') + old;
     return `<div class="srow${old ? ' old' : ''}"><div><b>${esc(sym)}</b><small>${esc(sub)}</small></div><span class="px">${esc(px)}</span><span class="ch ${cls}">${esc(ch)}</span>${removable ? `<button class="x" data-rm="${esc(sym)}" aria-label="Remove ${esc(sym)}">×</button>` : '<span></span>'}</div>`;
   }
@@ -87,7 +93,7 @@
     h += '<div class="mix">' + (snap.indexes || []).map(i => `<div class="${i.changePct >= 0 ? 'up' : 'dn'}"><small>${esc(i.name)}</small><b>${fmt(i.value)}</b>${chip(i.changePct)}</div>`).join('') + '</div>';
     const pick = [...new Set([...mine, 'AAPL', 'NVDA', 'MSFT', 'META', 'VOO', 'QQQ'])].filter(s => quotes.has(s)).slice(0, 6);
     h += pick.map(s => { const q = quotes.get(s); return `<div class="mrow ${q.changePct >= 0 ? 'up' : 'dn'}"><b>${esc(s)}</b><span>$${fmt(q.price)}</span>${chip(q.changePct)}</div>`; }).join('');
-    h += `<div class="mft"><span>${esc(fmtDay(snap.session))} close · updates hourly</span><button class="chip on" data-mini="all">See all</button></div>`;
+    h += `<div class="mft"><span>${snap.live ? (status().open ? 'Live · updates every minute' : esc(fmtDay(snap.session)) + ' close') : esc(fmtDay(snap.session)) + ' close'}</span><button class="chip on" data-mini="all">See all</button></div>`;
     return h;
   };
   NY.renderStocks = function () {
@@ -101,7 +107,9 @@
     $('#stIdx').innerHTML = ix;
     if (snap) {
       const up = new Date(snap.updated).toLocaleString('en-US', { timeZone: 'America/New_York', weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-      $('#stSource').innerHTML = `Prices as of the ${esc(fmtDay(snap.session))} close${st.open ? ' or later' : ''}. Updated ${esc(up)} ET from ${esc(snap.source)}, refreshed every hour while the market is open. Rows marked with an older date haven't refreshed yet. Not live, not investment advice.`;
+      $('#stSource').innerHTML = snap.live
+        ? `${st.open ? 'Live prices, refreshed every minute' : 'Prices from the ' + esc(fmtDay(snap.session)) + ' close'}. Updated ${esc(up)} ET from ${esc(snap.source)}; may be delayed. Not investment advice.`
+        : `Prices as of the ${esc(fmtDay(snap.session))} close. Updated ${esc(up)} ET from ${esc(snap.source)}. Rows marked with an older date haven't refreshed yet. Not investment advice.`;
     } else $('#stSource').textContent = 'Loading prices…';
     if (provider) refresh(list.map(l => l[0]));
   };
@@ -110,7 +118,7 @@
   $('#stAdd').onsubmit = e => {
     e.preventDefault(); const v = $('#stInput').value.trim().toUpperCase();
     if (!/^[A-Z][A-Z.\-]{0,9}$/.test(v)) { $('#stInput').value = ''; return; }
-    if (!mine.includes(v)) mine.push(v); save(); $('#stInput').value = ''; NY.renderStocks();
+    if (!mine.includes(v)) mine.push(v); save(); $('#stInput').value = ''; NY.renderStocks(); loadSnap();
   };
   // the building itself: click the NYSE on the map
   NY.initStocks = function () {
@@ -118,7 +126,8 @@
     NY.pickables.push({ kind: 'nyse', o: {}, pos: () => [x, y, 30], info: () => ({ bullet: '$', color: '#0b6e3b', title: 'New York Stock Exchange', lines: ['11 Wall Street', 'NYSE · ' + status().txt] }) });
     NY.nysePos = [x, y];
     initProvider(); loadSnap();
-    setInterval(loadSnap, 10 * 60000);
+    let lastLoad = Date.now();
+    setInterval(() => { const every = status().open ? 60000 : 10 * 60000; if (Date.now() - lastLoad >= every - 500) { lastLoad = Date.now(); loadSnap(); } }, 15000);
     setInterval(() => { if ($('#p-stocks').classList.contains('open')) NY.renderStocks(); }, 60000);
   };
 })(window.NY);
