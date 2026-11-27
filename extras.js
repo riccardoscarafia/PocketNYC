@@ -594,14 +594,29 @@
 
   // ======================= REAL WEATHER (NWS forecast for Central Park) =======================
   NY.realWx = null;
+  // Live weather: National Weather Service hourly forecast for Central Park, falling back to weather.json
+  const wxOf = d => { d = (d || '').toLowerCase();
+    if (/snow|flurr|sleet|ice/.test(d)) return 'snow'; if (/rain|shower|drizzle|thunder/.test(d)) return 'rain'; if (/fog|haze|mist/.test(d)) return 'fog';
+    if (/mostly cloudy|^cloudy|overcast/.test(d)) return 'cloudy'; if (/partly|mostly sunny|mostly clear/.test(d)) return 'partly'; return 'clear'; };
+  async function nwsLive() {
+    const h = {};
+    const pt = await (await fetch('https://api.weather.gov/points/40.7829,-73.9654', h)).json();
+    const url = pt.properties && pt.properties.forecastHourly; if (!url) throw 0;
+    const f = await (await fetch(url, h)).json();
+    const periods = (f.properties.periods || []).map(p => { const mph = parseInt(String(p.windSpeed).match(/\d+/g)?.pop() || '0');
+      return { name: '', desc: p.shortForecast, t: p.temperature, wx: wxOf(p.shortForecast), wind: mph >= 18, heavy: /heavy/i.test(p.shortForecast), start: p.startTime, end: p.endTime }; });
+    if (!periods.length) throw 0;
+    return { updated: f.properties.updateTime || f.properties.generatedAt, source: 'National Weather Service (live)', station: 'New York City, Central Park', periods };
+  }
   NY.loadWeather = async function () {
-    try {
-      const r = await fetch('weather.json', { cache: 'no-store' }); if (!r.ok) return;
-      const w = await r.json(); if (!w.periods) return;
-      w.periods.forEach(p => { p.s = Date.parse(p.start); p.e = Date.parse(p.end); });
-      NY.realWx = w; NY.applyRealWx(true);
-    } catch (e) { }
+    let w = null;
+    try { w = await nwsLive(); } catch (e) { }
+    if (!w) try { const r = await fetch('weather.json', { cache: 'no-store' }); if (r.ok) w = await r.json(); } catch (e) { }
+    if (!w || !w.periods) return;
+    w.periods.forEach(p => { p.s = Date.parse(p.start); p.e = Date.parse(p.end); });
+    const first = !NY.realWx; NY.realWx = w; NY.applyRealWx(first);
   };
+  setInterval(() => NY.loadWeather(), 30 * 60000);
   NY.applyRealWx = function (force) {
     const w = NY.realWx; if (!w || (NY.sky.wxManual && !force)) return false;
     const t = NY.sky.nowMs; const p = w.periods.find(p => t >= p.s && t < p.e);
