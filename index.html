@@ -28,6 +28,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#5fb0d4;font:500 15px/
 .lb.v{background:#111;color:#fff;font-size:11px}
 .bul{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;font-weight:800;font-size:12px;color:#fff;flex:none}
 /* top bar */
+#online{display:none;background:var(--bar);color:#fff;border-radius:12px;padding:8px 12px;align-items:center;gap:7px;box-shadow:0 4px 14px rgba(0,0,0,.3);font:600 14px Barlow,sans-serif;pointer-events:none}#online.on{display:flex}#online i{width:9px;height:9px;border-radius:50%;background:#2fd16b;box-shadow:0 0 0 0 rgba(47,209,107,.6);animation:onp 2s infinite}#online b{font-variant-numeric:tabular-nums}#online span{color:#c9c9ce;font-weight:500}@keyframes onp{70%{box-shadow:0 0 0 8px rgba(47,209,107,0)}100%{box-shadow:0 0 0 0 rgba(47,209,107,0)}}@media(max-width:560px){#online span{display:none}#online b::after{content:" online";font-weight:500;color:#c9c9ce}}body.creator #online{display:none!important}
 #top{position:fixed;left:12px;right:12px;top:12px;display:flex;gap:8px;align-items:center;pointer-events:none;flex-wrap:wrap}
 #top>*{pointer-events:auto}
 .brand{background:var(--bar);border-radius:12px;padding:8px 14px;display:flex;gap:10px;align-items:center;box-shadow:0 4px 14px rgba(0,0,0,.3)}
@@ -243,5 +244,6 @@ body.creator #drawer{display:none!important}
 <script src="extras.js"></script>
 <script src="stocks.js"></script>
 <script src="ui.js"></script>
+<script src="online.js"></script>
 </body>
 </html>
