@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pocket NYC</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful toy city with street-sign clarity
+   IDEA: NYC street and subway signage floating over a toy Manhattan
+   PICTURE: the live isometric city fills the whole screen
+   COLOUR: signage black, white type, subway bullet colours as accents
+   TYPE: Barlow (road-sign grotesk) with Barlow Condensed for headings and the meter */
+:root{color-scheme:light dark;--ink:#fff;--bar:#111;--bar2:#1d1d1f;--mute:#a9a9ad;--y:#fccc0a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#5fb0d4;font:500 15px/1.4 Barlow,Helvetica,Arial,sans-serif;color:var(--ink)}
+#c{position:fixed;left:0;top:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+#c.drag{cursor:grabbing}#c.pick{cursor:crosshair}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.lb{position:absolute;transform:translate(-50%,-100%);white-space:nowrap;font-weight:600;font-size:12px;color:#1b1b1b;background:rgba(255,255,255,.9);padding:2px 7px;border-radius:9px;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.lb.h{background:none;box-shadow:none;color:#2a2a2a;font-weight:800;font-size:13px;letter-spacing:.02em;text-shadow:0 0 3px #fff,0 0 6px #fff;transform:translate(-50%,-50%)}
+.night .lb.h{color:#fff;text-shadow:0 0 4px #000,0 0 8px #000}
+.lb.v{background:#111;color:#fff;font-size:11px}
+.bul{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;font-weight:800;font-size:12px;color:#fff;flex:none}
+/* top bar */
+#top{position:fixed;left:12px;right:12px;top:12px;display:flex;gap:8px;align-items:center;pointer-events:none;flex-wrap:wrap}
+#top>*{pointer-events:auto}
+.brand{background:var(--bar);border-radius:12px;padding:8px 14px;display:flex;gap:10px;align-items:center;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.brand b{font:800 21px/1 'Barlow Condensed',sans-serif;letter-spacing:.01em;text-transform:uppercase}
+.brand small{color:var(--mute);font-size:13px}
+.btn{background:var(--bar);color:#fff;border:0;border-radius:12px;height:44px;padding:0 12px;font:600 15px Barlow,sans-serif;display:inline-flex;gap:8px;align-items:center;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+.btn:hover{background:#2a2a2e}.btn:focus-visible,.chip:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+.btn.on{background:#fff;color:#111}
+.btn .bul{width:22px;height:22px}
+#clock{margin-left:auto;font-variant-numeric:tabular-nums;white-space:nowrap;background:var(--bar);border-radius:12px;height:44px;padding:0 14px;display:flex;gap:10px;align-items:center;font-weight:600;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+#clock span{color:var(--mute);font-weight:400}
+/* panels */
+.panel{position:fixed;top:68px;left:12px;width:min(340px,calc(100vw - 24px));max-height:calc(100vh - 90px);overflow:auto;background:var(--bar);border-radius:14px;padding:14px;box-shadow:0 8px 30px rgba(0,0,0,.4);display:none}
+.panel.open{display:block}
+.panel h3{margin:0 0 10px;font:800 22px/1.1 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.02em}
+.panel p{margin:6px 0;color:#d6d6da;font-size:14px}
+.row{display:flex;align-items:center;gap:10px;padding:9px 6px;border-radius:9px;cursor:pointer;min-height:44px}
+.row:hover{background:var(--bar2)}
+.row .t{flex:1}.row .s{color:var(--mute);font-size:12px}
+.sw{width:40px;height:24px;border-radius:12px;background:#444;position:relative;flex:none;transition:.15s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.15s}
+.on>.sw{background:#00933c}.on>.sw::after{left:19px}
+input[type=search],select{width:100%;height:44px;border-radius:10px;border:0;background:#2a2a2e;color:#fff;font:500 16px Barlow,sans-serif;padding:0 12px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.chip{background:#2a2a2e;color:#fff;border:0;border-radius:10px;min-height:38px;padding:0 12px;font:600 14px Barlow,sans-serif;cursor:pointer}
+.chip.on{background:var(--y);color:#111}
+input[type=range]{width:100%;accent-color:var(--y)}
+.sec{margin:14px 0 4px;color:var(--mute);font-size:12px;font-weight:600}
+/* info card + ride */
+.lb.ny{pointer-events:auto;cursor:pointer;background:#0b6e3b;color:#fff}
+#nyseMini{position:fixed;z-index:30;width:280px;background:rgba(18,18,20,.96);color:#f2f2f4;border-radius:16px;padding:12px;box-shadow:0 10px 34px rgba(0,0,0,.45);display:none;font-size:14px}
+#nyseMini.open{display:block}#nyseMini.dock{left:12px!important;right:12px;bottom:12px;top:auto!important;width:auto}
+#nyseMini .mhd{display:flex;align-items:center;gap:8px;margin-bottom:8px}#nyseMini .mhd b{font-size:16px;font-weight:800}
+#nyseMini .mhd span{flex:1;color:#a9a9b0;font-size:12px;display:flex;align-items:center;gap:5px}#nyseMini .mhd i{width:8px;height:8px;border-radius:50%;background:#ff4d4d}#nyseMini .mhd i.op{background:#2fd16b}
+#nyseMini .mx{border:0;background:none;color:#a9a9b0;font-size:20px;width:28px;height:28px;cursor:pointer}
+#nyseMini .mix{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px}
+#nyseMini .mix>div{border-radius:10px;padding:6px 8px;background:#1f1f22}#nyseMini .mix>div.up{background:rgba(47,209,107,.13)}#nyseMini .mix>div.dn{background:rgba(255,90,80,.14)}
+#nyseMini .mix small{display:block;color:#a9a9b0;font-size:11px}#nyseMini .mix b{display:block;font-variant-numeric:tabular-nums;font-size:15px}
+#nyseMini .mrow{display:grid;grid-template-columns:56px 1fr auto;align-items:center;gap:8px;padding:6px 4px;border-top:1px solid #26262a}
+#nyseMini .mrow span{font-variant-numeric:tabular-nums;text-align:right}
+#nyseMini .mch{font-weight:800;font-size:12px;font-variant-numeric:tabular-nums;border-radius:7px;padding:2px 6px}
+#nyseMini .up .mch,#nyseMini .mch.up{color:#2fd16b}#nyseMini .dn .mch,#nyseMini .mch.dn{color:#ff5a50}
+#nyseMini .mrow.up .mch{background:rgba(47,209,107,.15)}#nyseMini .mrow.dn .mch{background:rgba(255,90,80,.16)}
+#nyseMini .mft{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;color:#a9a9b0;font-size:11px}
+#nyseMini .msub{color:#a9a9b0}
+body.creator #nyseMini{display:none!important}
+#card{position:fixed;left:12px;bottom:12px;width:min(340px,calc(100vw - 24px));background:var(--bar);border-radius:14px;padding:14px;box-shadow:0 8px 30px rgba(0,0,0,.4);display:none}
+#card.open{display:block}
+#card .hd{display:flex;gap:10px;align-items:center}
+#card .bul{width:auto;min-width:28px;height:28px;padding:0 7px;border-radius:14px}
+#card .hd b{font-size:16px;font-weight:800}
+#card .meta{color:#d6d6da;font-size:14px;margin:8px 0 10px}
+#ride{position:fixed;right:68px;bottom:12px;max-height:calc(100vh - 140px);overflow:auto;width:min(330px,calc(100vw - 24px));background:#111;border-radius:14px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.4);display:none}
+#ride.open{display:block}
+#ride .sign{background:var(--y);color:#111;padding:10px 14px;font-weight:800;display:flex;justify-content:space-between;align-items:center}
+#ride .bd{padding:12px 14px}
+.fare{font:800 46px/1 'Barlow Condensed',sans-serif;font-variant-numeric:tabular-nums;color:#ff5b4d;text-shadow:0 0 12px rgba(255,80,60,.45);letter-spacing:.02em}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:10px 0;font-size:14px}
+.kv dt{color:var(--mute)}.kv dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.small{color:var(--mute);font-size:12px}
+#toast{position:fixed;left:50%;top:76px;transform:translateX(-50%);background:var(--y);color:#111;font-weight:700;padding:10px 16px;border-radius:12px;display:none;box-shadow:0 6px 20px rgba(0,0,0,.3);max-width:calc(100vw - 24px);text-align:center}
+#compass{position:fixed;right:12px;top:130px;width:44px;height:44px;border-radius:50%;background:var(--bar);border:0;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.3);display:grid;place-items:center}
+#compass svg{transition:transform .1s}
+#zoom{position:fixed;right:12px;top:182px;display:flex;flex-direction:column;gap:6px}
+#zoom .btn{width:44px;padding:0;justify-content:center;font-size:20px}
+#load{position:fixed;inset:0;display:grid;place-items:center;z-index:9;overflow:hidden;pointer-events:none}
+#load .sky{position:absolute;inset:0;background:linear-gradient(#5fbfee,#a9e1fa 60%,#dff4fd);transition:opacity 1.6s ease .5s}
+#load .cl{position:absolute;left:calc(50% + var(--x));top:calc(50% + var(--y));width:var(--w);transform:translate(-50%,-50%);animation:drift var(--t) ease-in-out infinite alternate;transition:transform 2.8s cubic-bezier(.55,0,.25,1),opacity 2.2s ease .5s}
+@keyframes drift{to{margin-left:var(--d)}}
+#load .in{position:relative;text-align:center;width:min(380px,80vw);background:#111;border-radius:18px;padding:22px 24px;box-shadow:0 12px 40px rgba(20,40,80,.35);transition:opacity .5s,transform .5s;pointer-events:auto}
+#load b{font:800 44px/1 'Barlow Condensed',sans-serif;text-transform:uppercase;display:block}
+#load .bar{height:8px;border-radius:4px;background:#2a2a2e;margin:18px 0 10px;overflow:hidden}
+#load.open .in{opacity:0;transform:scale(.9)}
+#load.open .sky{opacity:0}
+#load.open .cl{transform:translate(calc(-50% + var(--ox)),calc(-50% + var(--oy))) scale(2.6);opacity:0}
+@media (prefers-reduced-motion:reduce){#load .cl{animation:none}}
+#load .bar i{display:block;height:100%;width:0;background:var(--y);transition:width .2s}
+#load .bullets{display:flex;gap:6px;justify-content:center;margin-top:12px}
+#err{color:#ff8f80;margin-top:10px}
+#hint{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);background:rgba(17,17,17,.82);padding:8px 14px;border-radius:10px;font-size:13px;color:#ddd;pointer-events:none;transition:opacity 1s}
+
+.lb.st{background:#111;color:#fff;font-size:11px;padding:2px 6px 2px 8px;display:flex;gap:3px;align-items:center;transform:translate(-50%,-140%)}
+.lb.st .bul{width:15px;height:15px;font-size:10px}
+.bul.big{width:26px;height:26px;font-size:15px}
+.tabs{display:flex;gap:6px;margin:0 0 12px}.tab{flex:1;min-height:40px;border:0;border-radius:10px;background:#2a2a2e;color:#fff;font:700 15px Barlow,sans-serif;cursor:pointer}.tab.on{background:#fff;color:#111}
+#ride .sign.sub{background:#111;color:#fff;border-bottom:4px solid #00933c}
+#ride select{margin:2px 0 8px}
+.legs{display:grid;gap:6px;margin:8px 0}.leg{display:flex;gap:8px;align-items:center;font-size:14px}.leg small{display:block;color:var(--mute);font-size:12px}
+.race{margin:10px 0;padding:10px;border-radius:10px;background:#1d1d1f}.rr{display:flex;align-items:center;gap:8px;margin:4px 0}.rr .bar{flex:1;height:8px;border-radius:4px;background:#333;overflow:hidden}.rr .bar i{display:block;height:100%}.rr>span:last-child{width:34px;text-align:right;font-variant-numeric:tabular-nums}
+.verdict{background:#fccc0a;color:#111;padding:10px;border-radius:10px}
+.evc{background:#1d1d1f;border-radius:12px;padding:12px;margin:0 0 10px}.evc .hd2{display:flex;gap:8px;align-items:center}.evc b{font:700 18px 'Barlow Condensed',sans-serif;text-transform:uppercase}.live{margin-left:auto;background:#ee352e;color:#fff;font-size:12px;font-weight:700;padding:2px 8px;border-radius:8px}
+#countdown{position:fixed;inset:0;display:none;place-items:center;pointer-events:none;font:800 clamp(48px,12vw,160px)/1 'Barlow Condensed',sans-serif;color:#fff;text-shadow:0 0 30px rgba(255,200,0,.8),0 4px 20px #000;text-align:center;text-transform:uppercase}
+#crExit{position:fixed;left:0;top:0;width:60px;height:60px;opacity:0;border:0;background:none;display:none;z-index:5;cursor:pointer}
+body.creator{background:#000}
+body.creator #top,body.creator .panel,body.creator #card,body.creator #ride,body.creator #compass,body.creator #zoom,body.creator #hint{display:none!important}
+body.creator #crExit{display:block}
+
+#top .burger{width:44px;padding:0;justify-content:center}
+#drawer{position:fixed;top:0;right:0;bottom:0;width:min(380px,100vw);background:#111;z-index:8;transform:translateX(105%);transition:transform .28s cubic-bezier(.3,.7,.2,1);display:flex;flex-direction:column;box-shadow:-10px 0 40px rgba(0,0,0,.35)}
+#drawer.open{transform:none}
+.dh{display:flex;align-items:center;gap:8px;padding:12px 12px 8px;border-bottom:1px solid #222}
+.dh b{flex:1;font:800 24px/1 'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.02em}
+.dbtn{width:44px;height:44px;border:0;border-radius:12px;background:#1d1d1f;color:#fff;display:grid;place-items:center;cursor:pointer}
+.dbtn:hover{background:#2a2a2e}#dBack{visibility:hidden}#drawer.sub #dBack{visibility:visible}
+#dMenu{overflow:auto;padding:8px}
+.bl{display:block;font-size:14px;color:#d6d6da;margin:12px 0 0}.bl textarea,.bl input{display:block;width:100%;box-sizing:border-box;margin-top:6px;background:#1d1d1f;color:#fff;border:1px solid #333;border-radius:12px;padding:10px 12px;font:16px Barlow,sans-serif;resize:vertical}
+#p-bug .seg{margin-top:14px}#p-bug a.chip{text-decoration:none;display:inline-flex;align-items:center}
+#drawer.sub #dMenu{display:none}
+.mi{display:flex;gap:14px;align-items:center;width:100%;min-height:58px;padding:8px 12px;border:0;border-radius:12px;background:none;color:#fff;text-align:left;cursor:pointer;font:600 17px Barlow,sans-serif}
+.mi:hover,.mi:focus-visible{background:#1d1d1f}.mi.on{background:#fff;color:#111}.mi.on small{color:#555}
+.mi .ic{width:40px;height:40px;border-radius:11px;background:#1d1d1f;display:grid;place-items:center;flex:none}
+.mi.on .ic{background:#eee}
+.mi small{display:block;color:var(--mute);font-weight:500;font-size:13px}
+#dPanels{overflow:auto;flex:1}
+#drawer .panel{position:static;width:auto;max-height:none;box-shadow:none;border-radius:0;padding:14px 16px 24px;background:none}
+#drawer .panel h3{display:none}
+.mk{display:flex;gap:8px;align-items:center;font-weight:600;margin:0 0 10px}.mk i{width:10px;height:10px;border-radius:50%;background:#ee352e;display:inline-block}.mk i.op{background:#00c853}
+.srow{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:10px;align-items:center;padding:9px 6px;border-bottom:1px solid #1f1f22}
+.srow b{font-weight:700}.srow small{display:block;color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srow .px{font-variant-numeric:tabular-nums;text-align:right}.srow .ch{font-variant-numeric:tabular-nums;min-width:74px;text-align:center;border-radius:8px;padding:3px 6px;font-weight:700;font-size:14px;background:#2a2a2e;color:var(--mute)}
+.ch.up{background:#0d3b22;color:#3ddc84}.ch.dn{background:#4a1414;color:#ff6b6b}
+.srow .x{border:0;background:none;color:var(--mute);font-size:18px;cursor:pointer;width:32px;height:32px}
+.addrow{display:flex;gap:8px;margin:12px 0}.addrow input{flex:1;text-transform:uppercase}
+.srow.old .px,.srow.old .ch{opacity:.6}
+.ixs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 10px}.ixs>div{background:#1d1d1f;border-radius:12px;padding:8px 10px}.ixs small{display:block;color:var(--mute);font-size:12px}.ixs b{font-variant-numeric:tabular-nums;font-size:16px;margin-right:6px}.ixs .ch{font-size:13px;font-weight:700}.ixs .up{color:#3ccf7a}.ixs .dn{color:#ff6b5e}
+.conn{background:#1d1d1f;border-radius:12px;padding:12px;margin:10px 0;font-size:14px;color:#d6d6da}
+body.creator #drawer{display:none!important}
+@media(max-width:1560px){.brand small{display:none}}@media(max-width:1250px){.btn .lbl{display:none}}@media(max-width:720px){#clock{margin-left:0}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Interactive isometric map of Manhattan"></canvas>
+<div id="haze" style="position:fixed;inset:0;pointer-events:none;background:#d6dbe0;opacity:0;transition:opacity 1s"></div>
+<div id="labels"></div>
+
+<div id="top">
+  <div class="brand"><span class="bul" style="background:#ee352e">N</span><b>Pocket NYC</b><small>a tiny New York in your browser</small></div>
+  <div id="clock"><b id="clkT">--:--</b><span id="clkW">loading</span></div>
+  <button class="btn burger" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="drawer"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+</div>
+<aside id="drawer" aria-label="Menu">
+  <div class="dh"><button id="dBack" class="dbtn" aria-label="Back to menu"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button><b id="dTitle">Menu</b><button id="dClose" class="dbtn" aria-label="Close menu"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <nav id="dMenu"><button class="mi" data-p="search"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></span><span class="mt">Search<small>Streets, places and subway stations</small></span></button><button class="mi" data-p="places"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg></span><span class="mt">Places<small>Landmarks and neighborhoods</small></span></button><button class="mi" id="rideBtn"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 16V11l2-5h10l2 5v5"/><path d="M3 16h18v3H3z"/><circle cx="7.5" cy="19" r="1.5"/><circle cx="16.5" cy="19" r="1.5"/><path d="M10 3h4"/></svg></span><span class="mt">Ride<small>Take a cab or the subway</small></span></button><button class="mi" data-p="stocks"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18"/><path d="M4 16l5-6 4 3 7-8"/><path d="M15 5h5v5"/></svg></span><span class="mt">Stock Exchange<small>Markets, stocks and your watchlist</small></span></button><button class="mi" data-p="events"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.8z"/></svg></span><span class="mt">Events<small>Parade, ball drop, fireworks</small></span></button><button class="mi" data-p="layers"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></span><span class="mt">Layers<small>Show or hide traffic, subway, boats</small></span></button><button class="mi" data-p="sky"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></svg></span><span class="mt">Sky and weather<small>Time of day and the real forecast</small></span></button><button class="mi" data-p="creator"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg></span><span class="mt">Creator mode<small>Clean 9:16 view for recording</small></span></button><button class="mi" id="tvBtn"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M10 9l5 2-5 2z"/><path d="M8 21h8"/></svg></span><span class="mt">TV mode<small>Sit back and watch the city</small></span></button><button class="mi" data-p="about"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></span><span class="mt">About<small>How Pocket NYC is made</small></span></button><button class="mi" data-p="bug"><span class="ic"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="7" width="8" height="12" rx="4"/><path d="M12 7V5M9.5 5.5 8 4M14.5 5.5 16 4M8 11H4M20 11h-4M8 15H5M19 15h-3M12 11v8"/></svg></span><span class="mt">Report a bug<small>Tell us what broke</small></span></button></nav>
+  <div id="dPanels">
+<div class="panel" id="p-search">
+  <h3>Search</h3>
+  <input type="search" id="q" placeholder="A street, place or neighborhood" autocomplete="off">
+  <div id="qres"></div>
+</div>
+<div class="panel" id="p-places"><h3>Places</h3><div id="plist"></div></div>
+<div class="panel" id="p-layers"><h3>Layers</h3><div id="llist"></div></div>
+<div class="panel" id="p-sky">
+  <h3>Sky and time</h3>
+  <p id="skyNow"></p>
+  <div class="sec">Time of day</div>
+  <input type="range" id="tod" min="0" max="1439" step="1" aria-label="Time of day">
+  <div class="seg" id="speed"></div>
+  <div class="sec">Weather</div>
+  <div class="seg" id="wx"></div>
+  <p class="small">Clock follows real New York time. Weather is simulated for the season.</p>
+</div>
+<div class="panel" id="p-events"><h3>Events</h3><div id="evlist"></div><p class="small">Events also start by themselves at the real date and New York time.</p></div>
+<div class="panel" id="p-creator"><h3>Creator mode</h3><div id="crbody"></div></div>
+<div class="panel" id="p-stocks">
+  <h3>Stock Exchange</h3>
+  <div id="mkStatus" class="mk"></div>
+  <div class="tabs" id="stTabs"><button class="tab on" data-t="markets">Markets</button><button class="tab" data-t="stocks">Stocks</button><button class="tab" data-t="etfs">ETFs</button><button class="tab" data-t="mine">My list</button></div>
+  <div id="stIdx"></div>
+  <div id="stList"></div>
+  <form id="stAdd" class="addrow"><input id="stInput" placeholder="Add a ticker, e.g. NFLX" aria-label="Add a ticker" autocomplete="off" maxlength="10"><button class="chip on" type="submit">Add</button></form>
+  <div id="stSource" class="small"></div>
+</div>
+<div class="panel" id="p-bug">
+  <h3>Report a bug</h3>
+  <p class="small">Something look wrong or not work? Describe it and send it to us by email. We add where you were on the map and your device, so we can find it.</p>
+  <label class="bl">What happened?<textarea id="bugText" rows="5" maxlength="2000" placeholder="e.g. The cab got stuck at 5th Ave and 42nd St"></textarea></label>
+  <label class="bl">Your email (optional, if you want a reply)<input id="bugEmail" type="email" autocomplete="email" maxlength="120" placeholder="you@example.com"></label>
+  <div class="seg"><a id="bugSend" class="chip on" href="#" target="_blank" rel="noopener">Send report</a><button class="chip" id="bugCopy" type="button">Copy report</button></div>
+  <p class="small" id="bugNote">Opens your email app, addressed to partnerships@riccardoscarafia.com.</p>
+</div>
+<div class="panel" id="p-about">
+  <h3>About Pocket NYC</h3>
+  <p>A to-scale toy Manhattan built from real data: about 120,000 building footprints and heights across Manhattan and the nearby parts of Brooklyn, Queens and the Bronx, the real street grid, 3,000 real traffic signals, parks, bridges and piers. New towers (Central Park Tower, Hudson Yards, One Vanderbilt and more) use their published heights and coordinates.</p>
+  <p>Subway lines, 400+ stations and travel times come from the MTA's schedule data; subway entrances, bike lanes and bus routes from OpenStreetMap. Trains, buses, cars, ferries and planes are simulated on those real routes. Cab fares follow the NYC TLC meter rules; the subway is $3.00.</p>
+  <p>The sun follows real New York time and the weather follows the National Weather Service forecast for Central Park.</p>
+  <p><b>Mouse:</b> drag to pan, scroll to zoom, right-drag (or Shift-drag) to rotate and tilt, double-click to zoom in.</p><p><b>Trackpad:</b> pinch to zoom, swipe sideways to rotate. On Safari, twist two fingers to rotate.</p><p><b>Touchscreen:</b> pinch to zoom, twist two fingers to rotate, slide two fingers up or down to tilt.</p><p><b>Keys:</b> WASD to pan, Q / E rotate, R / F tilt, + / − zoom.</p>
+  <p class="small">Map data © OpenStreetMap contributors (2015 extract). Subway: MTA GTFS and MTA Stations data. Borough boundaries: NYC Open Data. Jersey City and Hoboken show placeholder blocks. Citi Bike docks are the ones mapped in OpenStreetMap in 2015, so many newer docks are missing. Weather: National Weather Service.</p>
+</div>
+  </div>
+</aside>
+
+<div id="card"></div>
+<div id="ride"></div>
+<div id="toast"></div>
+<div id="countdown"></div>
+<button id="crExit" aria-label="Exit creator mode"></button>
+<button id="compass" title="Reset view (true north)" aria-label="Reset rotation"><svg width="22" height="22" viewBox="0 0 22 22"><path d="M11 2l4 10h-8z" fill="#ee352e"/><path d="M11 20l-4-8h8z" fill="#fff"/></svg></button>
+<div id="zoom"><button class="btn" id="zin" aria-label="Zoom in" title="Zoom in">+</button><button class="btn" id="zout" aria-label="Zoom out" title="Zoom out">−</button><button class="btn" id="rl" aria-label="Rotate left" title="Rotate left (Q)">↺</button><button class="btn" id="rr" aria-label="Rotate right" title="Rotate right (E)">↻</button><button class="btn" id="tilt" aria-label="Tilt view" title="Tilt (R / F)">⤢</button></div>
+<div id="hint">Drag to pan · scroll or pinch to zoom · right-drag, two fingers or ↺ ↻ to rotate · click anything that moves</div>
+
+<div id="load"><div class="sky"></div><svg width="0" height="0" style="position:absolute"><defs><symbol id="cloud" viewBox="0 0 300 170"><path d="M60 150c-30 0-50-20-46-44 4-22 26-34 46-30 2-30 30-52 60-46 14-30 56-40 82-14 30-12 66 6 70 38 30 2 46 28 38 52-6 26-30 44-56 44z" fill="#fff" stroke="#2c2440" stroke-width="6" stroke-linejoin="round"/><path d="M40 128c30 10 190 12 236 0" fill="none" stroke="#d6e6f2" stroke-width="14" stroke-linecap="round"/></symbol></defs></svg><svg class="cl" style="--x:-34vw;--y:-23vh;--w:511px;--ox:-51vw;--oy:-62vh;--t:8.8s;--d:-34px" viewBox="0 0 300 170" aria-hidden="true"><use href="#cloud"/></svg><svg class="cl" style="--x:9vw;--y:-5vh;--w:480px;--ox:85vw;--oy:-50vh;--t:5.4s;--d:-9px" viewBox="0 0 300 170" aria-hidden="true"><use href="#cloud"/></svg><svg class="cl" style="--x:17vw;--y:1vh;--w:383px;--ox:77vw;--oy:9vh;--t:6.6s;--d:-31px" viewBox="0 0 300 170" aria-hidden="true"><use href="#cloud"/></svg><svg class="cl" style="--x:26vw;--y:22vh;--w:304px;--ox:48vw;--oy:83vh;--t:5.0s;--d:-13px" viewBox="0 0 300 170" aria-hidden="true"><use href="#cloud"/></svg><svg class="cl" style="--x:14vw;--y:-3vh;--w:325px;--ox:79vw;--oy:-27vh;--t:7.2s;--d:40px" viewBox="0 0 300 170" aria-hidden="true"><use href="#cloud"/></svg><svg class="cl" style="--x:16vw;--y:39vh;--w:340px;--ox:30vw;--oy:102vh;--t:6.2s;--d:6px" viewBox="0 0 300 170" aria-hidden="true"><use href="#cloud"/></svg><svg class="cl" style="--x:-50vw;--y:21vh;--w:375px;--ox:-62vw;--oy:42vh;--t:7.4s;--d:-40px" viewBox="0 0 300 170" aria-hidden="true"><use href="#cloud"/></svg><svg class="cl" style="--x:-37vw;--y:-18vh;--w:273px;--ox:-68vw;--oy:-58vh;--t:6.9s;--d:0px" viewBox="0 0 300 170" aria-hidden="true"><use href="#cloud"/></svg><svg class="cl" style="--x:13vw;--y:21vh;--w:330px;--ox:29vw;--oy:100vh;--t:5.1s;--d:5px" viewBox="0 0 300 170" aria-hidden="true"><use href="#cloud"/></svg><svg class="cl" style="--x:3vw;--y:-3vh;--w:454px;--ox:48vw;--oy:-77vh;--t:5.0s;--d:-35px" viewBox="0 0 300 170" aria-hidden="true"><use href="#cloud"/></svg><svg class="cl" style="--x:-11vw;--y:-27vh;--w:340px;--ox:-20vw;--oy:-77vh;--t:8.3s;--d:19px" viewBox="0 0 300 170" aria-hidden="true"><use href="#cloud"/></svg><svg class="cl" style="--x:-14vw;--y:15vh;--w:508px;--ox:-45vw;--oy:73vh;--t:7.4s;--d:7px" viewBox="0 0 300 170" aria-hidden="true"><use href="#cloud"/></svg><svg class="cl" style="--x:5vw;--y:-4vh;--w:286px;--ox:50vw;--oy:-70vh;--t:6.5s;--d:-22px" viewBox="0 0 300 170" aria-hidden="true"><use href="#cloud"/></svg><svg class="cl" style="--x:-31vw;--y:34vh;--w:519px;--ox:-39vw;--oy:82vh;--t:6.2s;--d:-30px" viewBox="0 0 300 170" aria-hidden="true"><use href="#cloud"/></svg><svg class="cl" style="--x:-32vw;--y:-23vh;--w:398px;--ox:-77vw;--oy:-55vh;--t:5.2s;--d:36px" viewBox="0 0 300 170" aria-hidden="true"><use href="#cloud"/></svg><svg class="cl" style="--x:-28vw;--y:-4vh;--w:361px;--ox:-97vw;--oy:-18vh;--t:6.0s;--d:13px" viewBox="0 0 300 170" aria-hidden="true"><use href="#cloud"/></svg><svg class="cl" style="--x:37vw;--y:34vh;--w:256px;--ox:62vw;--oy:66vh;--t:5.8s;--d:32px" viewBox="0 0 300 170" aria-hidden="true"><use href="#cloud"/></svg><svg class="cl" style="--x:39vw;--y:-9vh;--w:451px;--ox:71vw;--oy:-27vh;--t:5.6s;--d:13px" viewBox="0 0 300 170" aria-hidden="true"><use href="#cloud"/></svg><svg class="cl" style="--x:-9vw;--y:21vh;--w:326px;--ox:-30vw;--oy:85vh;--t:7.0s;--d:0px" viewBox="0 0 300 170" aria-hidden="true"><use href="#cloud"/></svg><svg class="cl" style="--x:-21vw;--y:2vh;--w:446px;--ox:-105vw;--oy:10vh;--t:8.3s;--d:28px" viewBox="0 0 300 170" aria-hidden="true"><use href="#cloud"/></svg><svg class="cl" style="--x:39vw;--y:-7vh;--w:495px;--ox:101vw;--oy:-19vh;--t:7.0s;--d:25px" viewBox="0 0 300 170" aria-hidden="true"><use href="#cloud"/></svg><svg class="cl" style="--x:11vw;--y:-37vh;--w:424px;--ox:14vw;--oy:-100vh;--t:6.4s;--d:35px" viewBox="0 0 300 170" aria-hidden="true"><use href="#cloud"/></svg><svg class="cl" style="--x:-25vw;--y:-29vh;--w:426px;--ox:-48vw;--oy:-83vh;--t:8.3s;--d:-7px" viewBox="0 0 300 170" aria-hidden="true"><use href="#cloud"/></svg><svg class="cl" style="--x:5vw;--y:-31vh;--w:390px;--ox:13vw;--oy:-83vh;--t:5.7s;--d:-39px" viewBox="0 0 300 170" aria-hidden="true"><use href="#cloud"/></svg><svg class="cl" style="--x:-48vw;--y:6vh;--w:406px;--ox:-96vw;--oy:14vh;--t:8.3s;--d:5px" viewBox="0 0 300 170" aria-hidden="true"><use href="#cloud"/></svg><svg class="cl" style="--x:-24vw;--y:24vh;--w:449px;--ox:-48vw;--oy:85vh;--t:8.5s;--d:17px" viewBox="0 0 300 170" aria-hidden="true"><use href="#cloud"/></svg><svg class="cl" style="--x:-12vw;--y:-6vh;--w:560px;--ox:-85vw;--oy:-42vh;--t:7s;--d:20px" viewBox="0 0 300 170" aria-hidden="true"><use href="#cloud"/></svg><svg class="cl" style="--x:14vw;--y:4vh;--w:600px;--ox:91vw;--oy:26vh;--t:7s;--d:20px" viewBox="0 0 300 170" aria-hidden="true"><use href="#cloud"/></svg><svg class="cl" style="--x:-4vw;--y:14vh;--w:540px;--ox:-26vw;--oy:91vh;--t:7s;--d:20px" viewBox="0 0 300 170" aria-hidden="true"><use href="#cloud"/></svg><svg class="cl" style="--x:6vw;--y:-16vh;--w:520px;--ox:33vw;--oy:-89vh;--t:7s;--d:20px" viewBox="0 0 300 170" aria-hidden="true"><use href="#cloud"/></svg><svg class="cl" style="--x:0vw;--y:0vh;--w:640px;--ox:67vw;--oy:67vh;--t:7s;--d:20px" viewBox="0 0 300 170" aria-hidden="true"><use href="#cloud"/></svg><div class="in">
+  <b>Pocket NYC</b>
+  <div class="bar"><i id="lbar"></i></div>
+  <div id="lmsg" class="small">Loading the city…</div>
+  <div class="bullets"><span class="bul" style="background:#ee352e">1</span><span class="bul" style="background:#00933c">4</span><span class="bul" style="background:#b933ad">7</span><span class="bul" style="background:#2850ad">A</span><span class="bul" style="background:#f66319">B</span><span class="bul" style="background:#fccc0a;color:#111">N</span><span class="bul" style="background:#a7a9ac">L</span></div>
+  <div id="err"></div>
+</div></div>
+
+<script src="three.min.js"></script>
+<script src="world.js"></script>
+<script src="life.js"></script>
+<script src="extras.js"></script>
+<script src="stocks.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
